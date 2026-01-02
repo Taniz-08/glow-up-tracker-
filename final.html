@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Glow Up: Startup Ready</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* --- BASE & NATIVE FEEL --- */
+        * { -webkit-tap-highlight-color: transparent; user-select: none; }
+        body { 
+            height: 100dvh; width: 100vw; overflow: hidden; overscroll-behavior: none;
+            /* System Fonts for Native Feel */
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* --- DARK MODE --- */
+        body.dark-mode { background-color: #111827; color: #f3f4f6; }
+        body.dark-mode .bg-white { background-color: #1f2937; }
+        body.dark-mode .bg-gray-50 { background-color: #111827; }
+        body.dark-mode .bg-blue-50 { background-color: rgba(37, 99, 235, 0.1); }
+        body.dark-mode .border-gray-200, body.dark-mode .border-gray-100 { border-color: #374151; }
+        body.dark-mode .text-gray-800 { color: #f3f4f6; }
+        body.dark-mode .text-gray-600, body.dark-mode .text-gray-500, body.dark-mode .text-gray-400 { color: #9ca3af; }
+        body.dark-mode input, body.dark-mode textarea { background-color: #374151; color: white; border-color: #4b5563; }
+        body.dark-mode .modal-content { background-color: #1f2937; color: white; }
+
+        /* --- GPU ACCELERATION (Scroll Fix) --- */
+        .gpu-scroll {
+            -webkit-overflow-scrolling: touch; /* iOS Momentum */
+            will-change: scroll-position;
+            transform: translateZ(0); /* Force GPU */
+        }
+
+        /* --- UTILS --- */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .shadow-seam { box-shadow: 4px 0 24px rgba(0,0,0,0.08); z-index: 30; } /* Sidebar Depth */
+
+        /* --- CHECKBOXES --- */
+        .checkbox-cell input:checked + div { background-color: #2563eb; border-color: #2563eb; background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e"); }
+        .checkbox-cell.locked { background-color: #f9fafb; cursor: not-allowed; opacity: 1; }
+        body.dark-mode .checkbox-cell.locked { background-color: #1f2937; opacity: 1; }
+        .checkbox-cell.locked div { border-color: #e2e8f0; opacity: 0.3; }
+
+        /* --- TODAY HIGHLIGHT --- */
+        .today-column {
+            border-left: 2px solid #22c55e;
+            border-right: 2px solid #22c55e;
+            background-color: rgba(34, 197, 94, 0.05);
+        }
+        body.dark-mode .today-column { border-color: #15803d; background-color: rgba(34, 197, 94, 0.1); }
+        .today-header { background-color: #22c55e !important; color: white !important; border-bottom: 2px solid #16a34a; }
+
+        /* --- TIMELINE BARS --- */
+        .timeline-cell { position: relative; }
+        .deadline-active-bg { background-color: #eff6ff; }
+        body.dark-mode .deadline-active-bg { background-color: rgba(37, 99, 235, 0.15); }
+        .timeline-track { position: absolute; bottom: 6px; left: 0; right: 0; height: 3px; background-color: #dbeafe; z-index: 0; pointer-events: none; }
+        body.dark-mode .timeline-track { background-color: #374151; }
+        .timeline-fill { position: absolute; bottom: 6px; left: 0; right: 0; height: 3px; background-color: #3b82f6; z-index: 1; pointer-events: none; }
+        .timeline-start .timeline-track, .timeline-start .timeline-fill { left: 50%; }
+        .timeline-end .timeline-track, .timeline-end .timeline-fill { right: 50%; }
+        .ghost-cell { background-color: transparent; border-right: 1px solid #f3f4f6; border-bottom: 1px solid #f3f4f6; }
+        body.dark-mode .ghost-cell { border-color: #374151; }
+
+        /* --- GAMIFICATION --- */
+        .xp-container { width: 80px; height: 6px; background: #e5e7eb; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+        body.dark-mode .xp-container { background: #374151; }
+        .xp-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #10b981); width: 0%; transition: width 0.5s ease; }
+        @keyframes floatUp { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-20px); } }
+        .float-xp { position: absolute; color: #10b981; font-weight: bold; font-size: 10px; pointer-events: none; animation: floatUp 0.8s ease-out forwards; z-index: 50; }
+
+        /* --- MOOD DOTS --- */
+        .journal-dot { width: 5px; height: 5px; border-radius: 50%; margin-top: 2px; }
+        .dot-neutral { background-color: #9ca3af; }
+        .dot-positive { background-color: #22c55e; box-shadow: 0 0 4px #22c55e; }
+        .dot-negative { background-color: #ef4444; box-shadow: 0 0 4px #ef4444; }
+
+        /* --- UI COMPONENTS --- */
+        .sticky-col { z-index: 40; width: 9rem; transition: width 0.2s; }
+        .sidebar-hidden { transform: translateX(-100%); width: 0 !important; }
+        .scroll-text { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+        
+        /* Larger Touch Targets for Buttons */
+        .nav-btn { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #f3f4f6; color: #4b5563; font-weight: bold; transition: all 0.1s; }
+        .nav-btn:active { background: #d1d5db; transform: scale(0.95); }
+        body.dark-mode .nav-btn { background: #374151; color: white; }
+
+        /* Review Cards & Sheets */
+        .type-card { border: 2px solid #e5e7eb; border-radius: 12px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; transition: all 0.2s; }
+        body.dark-mode .type-card { border-color: #4b5563; }
+        .type-card.selected { border-color: #2563eb; background-color: #eff6ff; }
+        body.dark-mode .type-card.selected { background-color: rgba(37, 99, 235, 0.2); }
+        .icon-option { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 24px; border: 2px solid #e5e7eb; border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+        body.dark-mode .icon-option { border-color: #4b5563; }
+        .icon-option.selected { border-color: #2563eb; background-color: #eff6ff; }
+        body.dark-mode .icon-option.selected { background-color: rgba(37, 99, 235, 0.2); }
+        .habit-badge { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; background: #ef4444; border-radius: 50%; }
+        .streak-badge { font-size: 10px; color: #f97316; font-weight: 700; margin-left: 4px; flex-shrink: 0; }
+        .type-badge { font-size: 9px; padding: 1px 4px; border-radius: 4px; margin-left: 4px; background: #e5e7eb; color: #4b5563; }
+        .date-header { cursor: pointer; transition: background 0.2s; }
+        .date-header:active { background-color: #eff6ff; }
+        .month-note-btn { margin-left: 8px; color: #9ca3af; transition: color 0.2s; cursor: pointer; }
+        .month-note-btn.has-note { color: #2563eb; }
+
+        /* Review Card CSS */
+        .review-card { background: white; border-bottom: 1px solid #e5e7eb; padding: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+        body.dark-mode .review-card { background: transparent; border-color: #374151; }
+        .review-main-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+        .review-icon { width: 36px; height: 36px; border-radius: 8px; background: #f3f4f6; border: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+        body.dark-mode .review-icon { background: #374151; border-color: #4b5563; }
+        .review-input { flex-grow: 1; font-weight: bold; font-size: 14px; background: transparent; border: none; outline: none; color: #374151; min-width: 0; }
+        body.dark-mode .review-input { color: #f3f4f6; }
+        .review-actions { display: flex; align-items: center; gap: 6px; }
+        .mini-btn { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; border: 1px solid #e5e7eb; color: #9ca3af; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+        body.dark-mode .mini-btn { border-color: #4b5563; }
+        .mini-btn.active { background: #eff6ff; border-color: #2563eb; color: #2563eb; }
+        body.dark-mode .mini-btn.active { background: rgba(37, 99, 235, 0.2); }
+        .del-btn { color: #ef4444; border-color: transparent; }
+        .del-btn:hover { background: #fef2f2; }
+        .review-dates { display: none; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 46px; }
+        .review-date-input { width: 100%; font-size: 10px; padding: 6px; border-radius: 6px; border: 1px solid #e5e7eb; background: #f9fafb; color: #6b7280; }
+        body.dark-mode .review-date-input { border-color: #4b5563; background: #1f2937; }
+
+        .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(50px); background-color: #1f2937; color: white; padding: 12px 24px; border-radius: 50px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); font-size: 14px; z-index: 200; display: flex; align-items: center; gap: 16px; opacity: 0; pointer-events: none; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+        .toast button { color: #60a5fa; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        .bottom-sheet-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(2px); }
+        .bottom-sheet-overlay.active { opacity: 1; pointer-events: auto; }
+        .bottom-sheet { position: fixed; bottom: 0; left: 0; right: 0; background: white; border-radius: 20px 20px 0 0; z-index: 100; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 -4px 20px rgba(0,0,0,0.1); }
+        body.dark-mode .bottom-sheet { background-color: #1f2937; }
+        .bottom-sheet.active { transform: translateY(0); }
+
+        .fab { transition: transform 0.2s; } .fab:active { transform: scale(0.9); }
+        #confettiCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 200; }
+        .ai-btn { background: linear-gradient(135deg, #2563eb, #8b5cf6); animation: pulse-glow 2s infinite; }
+        @keyframes pulse-glow { 0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); } 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); } }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 flex flex-col">
+
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="bg-white border-b border-gray-200 z-50 relative shadow-sm">
+        <div class="h-14 flex justify-between items-center px-4 shrink-0">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-lg active:bg-gray-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                </button>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-sm font-black text-gray-800 tracking-tight" id="levelDisplay">LVL 1</h1>
+                        <div class="xp-container"><div class="xp-fill" id="xpBar"></div></div>
+                    </div>
+                    <p class="text-[10px] text-gray-500 font-bold" id="dateDisplay">Loading...</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openSettings()" class="p-2 text-gray-400 hover:bg-gray-100 rounded-full">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-between px-4 pb-3 pt-2">
+            <button class="nav-btn" onclick="prevMonth()"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg></button>
+            <div class="flex items-center">
+                <span class="text-xl font-black text-blue-600 tracking-wide" id="currentMonthLabel">NOV</span>
+                <button id="monthNoteBtn" class="month-note-btn" onclick="openMonthNote()"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>
+            </div>
+            <button class="nav-btn" onclick="nextMonth()"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></button>
+        </div>
+    </div>
+
+    <div class="flex flex-grow overflow-hidden relative w-full">
+        <div id="sidebar" class="sticky-col flex-shrink-0 flex flex-col bg-white border-r border-gray-200 absolute md:relative left-0 top-0 bottom-0 h-full shadow-seam gpu-scroll">
+            <div class="h-8 bg-gray-50 border-b border-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-400 tracking-wider">MONTH</div>
+            <div class="h-6 bg-gray-50 border-b border-gray-100 flex items-center justify-center text-[9px] font-bold text-gray-400 tracking-wider">WEEK</div>
+            <div class="h-6 bg-gray-50 border-b border-gray-200 flex items-center justify-center text-[9px] font-bold text-gray-400 tracking-wider">DAY</div>
+            <div id="habitList" class="flex-grow overflow-y-auto no-scrollbar pb-32 bg-white gpu-scroll"></div>
+        </div>
+        <div id="gridWrapper" class="flex-grow overflow-auto bg-white ml-36 transition-all duration-300 relative gpu-scroll" style="-webkit-overflow-scrolling: touch;">
+            <div id="gridCanvas" class="grid select-none pb-32"></div>
+        </div>
+    </div>
+
+    <button onclick="openAddSheet()" class="fab fixed bottom-8 right-6 w-14 h-14 bg-blue-600 rounded-full shadow-lg shadow-blue-200 flex items-center justify-center text-white text-3xl font-light z-[60]">+</button>
+
+    <div id="sheetOverlay" class="bottom-sheet-overlay" onclick="closeSheet()"></div>
+    
+    <div id="habitSheet" class="bottom-sheet z-[101]">
+        <div class="w-full flex justify-center pt-3 pb-1"><div class="w-12 h-1.5 bg-gray-300 rounded-full"></div></div>
+        <div class="p-6 overflow-y-auto modal-content">
+            <h3 class="text-xl font-bold mb-5" id="sheetTitle">Add Target</h3>
+            <input type="text" id="habitInput" placeholder="e.g. Project Work..." class="w-full border-2 border-gray-200 rounded-xl p-4 text-lg mb-6 outline-none focus:border-blue-500 transition-colors bg-transparent">
+            <div class="grid grid-cols-3 gap-3 mb-6">
+                <div class="type-card selected" id="type-perm" onclick="selectType('perm')"><span class="type-icon">🌟</span><span class="type-label">Forever</span></div>
+                <div class="type-card" id="type-month" onclick="selectType('month')"><span class="type-icon">📅</span><span class="type-label">This Month</span></div>
+                <div class="type-card" id="type-range" onclick="selectType('range')"><span class="type-icon">⏳</span><span class="type-label">Deadline</span></div>
+            </div>
+            <div id="deadlineInputs" class="hidden grid-cols-2 gap-3 mb-6">
+                <div><label class="text-[10px] font-bold text-gray-400 uppercase">Start</label><input type="date" id="startDateInput" class="w-full p-2 border border-gray-200 rounded-lg text-sm bg-transparent"></div>
+                <div><label class="text-[10px] font-bold text-gray-400 uppercase">End</label><input type="date" id="endDateInput" class="w-full p-2 border border-gray-200 rounded-lg text-sm bg-transparent"></div>
+            </div>
+            <p class="text-xs font-bold text-gray-400 uppercase mb-3">Choose Icon</p>
+            <div class="grid grid-cols-5 gap-3 mb-8" id="iconGrid"></div>
+            <button onclick="saveSheet()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold text-lg mb-3 shadow-lg shadow-blue-200 active:scale-95 transition-transform">Save</button>
+            <button id="deleteBtn" onclick="handleDelete()" class="w-full bg-red-50 text-red-500 py-4 rounded-xl font-bold text-lg hidden active:scale-95 transition-transform">Delete</button>
+        </div>
+    </div>
+
+    <div id="journalSheet" class="bottom-sheet z-[101]">
+        <div class="w-full flex justify-center pt-3 pb-1"><div class="w-12 h-1.5 bg-gray-300 rounded-full"></div></div>
+        <div class="p-6 modal-content">
+            <h3 class="text-xl font-bold mb-2">Daily Note</h3>
+            <p class="text-xs text-gray-400 mb-4" id="journalDate">...</p>
+            <textarea id="journalInput" class="w-full h-32 border-2 border-gray-200 rounded-xl p-4 text-base mb-4 outline-none focus:border-blue-500 bg-transparent resize-none" placeholder="Notes for this day..."></textarea>
+            <button onclick="saveJournal()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold shadow-lg shadow-blue-200">Save Note & Analyze Mood</button>
+        </div>
+    </div>
+
+    <div id="monthNoteSheet" class="bottom-sheet z-[101]">
+        <div class="w-full flex justify-center pt-3 pb-1"><div class="w-12 h-1.5 bg-gray-300 rounded-full"></div></div>
+        <div class="p-6 modal-content">
+            <h3 class="text-xl font-bold mb-1" id="monthNoteTitle">Monthly Plan</h3>
+            <p class="text-xs text-gray-400 mb-2">Instructions: Use numbered lists (1. Gym, 2. Read) or sentences.</p>
+            <textarea id="monthNoteInput" class="w-full h-32 border-2 border-gray-200 rounded-xl p-4 text-base mb-4 outline-none focus:border-blue-500 bg-transparent resize-none" placeholder="1. Run every morning (forever)&#10;2. Finish project by 25th&#10;3. No sugar this month"></textarea>
+            <button onclick="aiGenerateTargets()" id="aiBtn" class="w-full ai-btn text-white py-4 rounded-xl font-bold shadow-lg mb-2 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                <span>✨ Auto-Create Targets</span>
+            </button>
+            <button onclick="saveMonthNote()" class="w-full bg-gray-100 text-gray-600 py-3 rounded-xl font-bold">Save Plan Only</button>
+        </div>
+    </div>
+
+    <div id="reviewSheet" class="bottom-sheet z-[102]">
+        <div class="w-full flex justify-center pt-3 pb-1"><div class="w-12 h-1.5 bg-gray-300 rounded-full"></div></div>
+        <div class="p-6 overflow-y-auto modal-content h-[85vh]">
+            <div class="flex justify-between items-center mb-4">
+                <div><h3 class="text-xl font-bold">Review Suggestions</h3><p class="text-xs text-gray-400">Review & Customize</p></div>
+                <button onclick="closeSheet()" class="text-gray-400 p-2">✕</button>
+            </div>
+            <div id="reviewList" class="space-y-4 mb-24"></div>
+            <div class="fixed bottom-0 left-0 right-0 p-6 bg-white border-t border-gray-100 z-50 flex gap-2">
+                <button onclick="addManualReviewItem()" class="w-1/3 bg-green-50 text-green-600 py-4 rounded-xl font-bold border border-green-200">+ Add</button>
+                <button onclick="confirmReview()" class="w-2/3 bg-blue-600 text-white py-4 rounded-xl font-bold shadow-lg text-lg">Confirm All</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="undoToast" class="toast">
+        <span id="toastMsg">Deleted</span>
+        <button onclick="undoAction()">UNDO</button>
+    </div>
+
+    <div id="settingsSheet" class="bottom-sheet z-[102]">
+        <div class="w-full flex justify-center pt-3 pb-1"><div class="w-12 h-1.5 bg-gray-300 rounded-full"></div></div>
+        <div class="p-6 modal-content">
+            <h3 class="text-xl font-bold mb-4">Settings</h3>
+            <div class="space-y-3">
+                <button onclick="toggleDarkMode()" class="w-full flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100"><span class="font-bold text-gray-700">Dark Mode</span><span id="darkModeStatus" class="text-xs text-gray-500">Off</span></button>
+                <button onclick="exportData()" class="w-full flex items-center gap-3 p-4 bg-blue-50 text-blue-700 rounded-xl font-bold">Export Backup</button>
+                <div class="relative"><button class="w-full flex items-center gap-3 p-4 bg-gray-50 text-gray-600 rounded-xl font-bold border border-gray-200">Import Backup</button><input type="file" id="importInput" onchange="importData(this)" class="absolute inset-0 opacity-0 cursor-pointer"></div>
+            </div>
+            <div class="h-6"></div>
+        </div>
+    </div>
+
+    <script>
+        // === CONFIG ===
+        const YEAR = 2025; 
+        const ICONS = ['⏰','💪','📖','💧','🧘','🏃','💰','🥗','🧠','🚀','📚','🧹','🎸','🥕','📵'];
+        const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+        let habits = [], isSidebarOpen = true, deleteStep = 0, editId = null, selectedIcon = ICONS[0], selectedType = 'perm', journalCurrentDateKey = null, currentMonthView = new Date().getMonth();
+        let pendingSuggestions = []; let deletedHabitBackup = null; let undoTimeout = null;
+        let isSyncingScroll = false; // For Scroll Sync Optimization
+
+        const sentiment = {
+            positive: ['good','great','happy','productive','done','finished','gym','energy','love','best','win','focus','strong','better','awesome','calm','peace'],
+            negative: ['bad','sad','tired','lazy','missed','sick','bored','hate','worst','weak','fail','stress','hard','poor','angry','anxious']
+        };
+
+        // === INIT ===
+        function init() {
+            try { const data = localStorage.getItem('glowUpMissionA_v1'); habits = data ? JSON.parse(data) : defaultHabits(); } catch { habits = defaultHabits(); }
+            if(localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode'); updateDarkModeText();
+            setInterval(updateClock, 1000); updateClock();
+            renderIcons(); renderView();
+            
+            // --- SCROLL OPTIMIZATION (Mission A) ---
+            const gw = document.getElementById('gridWrapper');
+            const sb = document.getElementById('habitList');
+            gw.addEventListener('scroll', () => {
+                if(!isSyncingScroll) {
+                    window.requestAnimationFrame(() => {
+                        if(isSidebarOpen) sb.scrollTop = gw.scrollTop;
+                        isSyncingScroll = false;
+                    });
+                    isSyncingScroll = true;
+                }
+            }, { passive: true });
+        }
+        function defaultHabits() { return [{id: 'h1', name: 'Wake up 5AM', icon: '⏰', type: 'perm'}]; }
+
+        function updateClock() {
+            const n = new Date();
+            const dateStr = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const timeStr = n.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            document.getElementById('dateDisplay').innerHTML = `${timeStr} &bull; ${dateStr}`;
+        }
+
+        // === RPG LOGIC ===
+        function updateXP() {
+            let checks = 0; for(let i=0; i<localStorage.length; i++) { if(localStorage.key(i).startsWith('k_') && localStorage.getItem(localStorage.key(i)) === 'true') checks++; }
+            const totalXP = checks * 10; let level = 1, xpForNext = 100; while(totalXP >= xpForNext) { level++; xpForNext = level * 100; }
+            document.getElementById('levelDisplay').innerText = `LVL ${level}`;
+            document.getElementById('xpText').innerText = `${totalXP} XP`;
+            const barPct = (totalXP % (level*100)) / (level); 
+            document.getElementById('xpBar').style.width = barPct + '%';
+        }
+        function showFloatingXP(el) {
+            const float = document.createElement('div'); float.className = 'float-xp'; float.innerText = '+10 XP';
+            const rect = el.getBoundingClientRect(); float.style.left = rect.left + 'px'; float.style.top = rect.top + 'px';
+            document.body.appendChild(float); setTimeout(() => float.remove(), 800);
+        }
+
+        // === VIEW ===
+        function renderView() {
+            document.getElementById('currentMonthLabel').innerText = MONTHS[currentMonthView].toUpperCase();
+            const note = localStorage.getItem(`month_note_${YEAR}_${currentMonthView}`);
+            document.getElementById('monthNoteBtn').classList.toggle('has-note', note && note.trim().length > 0);
+            
+            const mStart = `${YEAR}-${String(currentMonthView+1).padStart(2,'0')}-01`;
+            const lastDay = new Date(YEAR, currentMonthView+1, 0).getDate();
+            const mEnd = `${YEAR}-${String(currentMonthView+1).padStart(2,'0')}-${lastDay}`;
+            
+            const visible = habits.filter(h => {
+                if(h.type === 'perm') return true;
+                if(h.type === 'month') return h.monthIndex === currentMonthView;
+                if(h.type === 'range') return (h.startStr <= mEnd && h.endStr >= mStart);
+                return false;
+            });
+            renderList(visible); renderGrid(visible, lastDay); updateXP();
+        }
+
+        function renderList(list) {
+            const el = document.getElementById('habitList'); el.innerHTML = '';
+            list.forEach(h => {
+                const today = new Date().setHours(0,0,0,0);
+                const isDone = localStorage.getItem(`k_${h.id}_${today}`) === 'true';
+                let streak = 0, d = new Date(); d.setHours(0,0,0,0);
+                while(true) { if(localStorage.getItem(`k_${h.id}_${d.getTime()}`)!=='true') break; streak++; d.setDate(d.getDate()-1); }
+                const div = document.createElement('div');
+                div.className = "h-12 flex items-center px-3 border-b border-gray-100 bg-white hover:bg-gray-50 relative cursor-pointer active:bg-blue-50 transition-colors";
+                div.innerHTML = `${!isDone?'<div class="habit-badge"></div>':''}<div class="text-lg mr-2 flex-shrink-0">${h.icon}</div><div class="text-xs font-bold scroll-text flex-1">${h.name} ${h.type==='range'?'<span class="type-badge">DL</span>':''}</div>${streak>0?`<div class="streak-badge">🔥${streak}</div>`:''}`;
+                div.onclick = () => openEditSheet(h.id);
+                el.appendChild(div);
+            });
+        }
+
+        function renderGrid(list, days) {
+            const grid = document.getElementById('gridCanvas');
+            let dates = []; for(let i=1; i<=days; i++) dates.push(new Date(YEAR, currentMonthView, i));
+            grid.style.gridTemplateColumns = `repeat(${dates.length}, 48px)`; // Mission A: 48px width
+            let html = {m:'', w:'', d:'', h: list.map(()=>'')};
+            html.m = `<div style="grid-column: span ${dates.length}" class="h-8 sticky top-0 z-20 flex items-center justify-center font-bold text-xs text-gray-400 bg-white border-b border-gray-100">${MONTHS[currentMonthView].toUpperCase()}</div>`;
+            
+            let temp = new Date(YEAR, currentMonthView, 1), wNum = getWeekNumber(temp), cDay = 1;
+            while(cDay <= days) {
+                let span = Math.min(7 - temp.getDay(), days - cDay + 1);
+                html.w += `<div style="grid-column: span ${span}" class="h-6 flex items-center justify-center bg-gray-50 text-gray-400 text-[9px] border-r border-gray-200 border-b">W${wNum}</div>`;
+                cDay += span; temp.setDate(temp.getDate()+span); wNum++;
+            }
+            
+            const todayNow = new Date();
+            const isCurrentMonth = todayNow.getMonth() === currentMonthView && todayNow.getFullYear() === YEAR;
+            const todayDate = todayNow.getDate();
+
+            dates.forEach((d, idx) => {
+                const isToday = isCurrentMonth && d.getDate() === todayDate;
+                const isFuture = d > new Date();
+                let headerClass = "date-header h-6 flex flex-col items-center justify-center text-[10px] border-r border-gray-100 border-b ";
+                if (isToday) headerClass += "today-header";
+                else headerClass += isFuture ? "bg-white text-gray-300" : "bg-white text-gray-400";
+                const colClass = isToday ? "today-column" : "";
+
+                const moodScore = localStorage.getItem(`mood_${d.getTime()}`);
+                let dotClass = 'journal-dot dot-neutral';
+                if(moodScore > 0) dotClass = 'journal-dot dot-positive';
+                else if(moodScore < 0) dotClass = 'journal-dot dot-negative';
+                const note = localStorage.getItem(`note_${d.getTime()}`) ? `<div class="${dotClass}"></div>` : '';
+                
+                html.d += `<div onclick="openJournal(${d.getTime()})" class="${headerClass}">${d.getDate()}${note}</div>`;
+                
+                list.forEach((h, i) => {
+                    let line='', cls='', ghost=false;
+                    if(h.type==='range') {
+                        const s = d.toISOString().split('T')[0];
+                        if(s>=h.startStr && s<=h.endStr) {
+                            cls='deadline-active-bg';
+                            const p = (s===h.startStr)?'timeline-start':(s===h.endStr?'timeline-end':'timeline-mid');
+                            line=`<div class="timeline-track ${p}"></div>${!isFuture?`<div class="timeline-fill ${p}"></div>`:''}`;
+                        } else ghost=true;
+                    }
+                    if(ghost) html.h[i] += `<div class="h-12 border-r border-b border-gray-100 ghost-cell ${colClass}"></div>`;
+                    else {
+                        const k = `k_${h.id}_${d.setHours(0,0,0,0)}`;
+                        const chk = localStorage.getItem(k)==='true';
+                        html.h[i] += `<label class="h-12 border-r border-b border-gray-100 flex justify-center items-center checkbox-cell timeline-cell ${isFuture?'locked':''} ${cls} ${colClass}">${line}<input type="checkbox" class="hidden" ${isFuture?'disabled':''} onchange="toggle('${k}', this)" ${chk?'checked':''}><div class="w-6 h-6 border-2 border-gray-200 rounded bg-center bg-no-repeat bg-contain transition-all relative z-10"></div></label>`;
+                    }
+                });
+            });
+            grid.innerHTML = html.m + html.w + html.d + html.h.join('');
+        }
+
+        // === ACTIONS ===
+        function toggle(k, el) { 
+            const v = localStorage.getItem(k)==='true'; localStorage.setItem(k, !v); 
+            if(navigator.vibrate) navigator.vibrate(10); 
+            if(!v) { checkConfetti(); if(el) showFloatingXP(el); }
+            save(); renderView(); 
+        }
+
+        function saveJournal() {
+            const v = document.getElementById('journalInput').value.trim();
+            if(v) {
+                localStorage.setItem(`note_${journalCurrentDateKey}`, v);
+                let score = 0; const words = v.toLowerCase().split(/\s+|[.,!]/);
+                words.forEach(w => { if(sentiment.positive.includes(w)) score++; else if(sentiment.negative.includes(w)) score--; });
+                localStorage.setItem(`mood_${journalCurrentDateKey}`, score);
+            } else { localStorage.removeItem(`note_${journalCurrentDateKey}`); localStorage.removeItem(`mood_${journalCurrentDateKey}`); }
+            renderView(); closeSheet();
+        }
+
+        // === AI LOGIC ===
+        async function aiGenerateTargets() {
+            const text = document.getElementById('monthNoteInput').value;
+            if(!text.trim()) { alert("Type your plan first!"); return; }
+            const btn = document.getElementById('aiBtn'); const originalText = btn.innerHTML; btn.innerHTML = '🧠 Processing...'; btn.disabled = true;
+            pendingSuggestions = [];
+            const lines = text.split(/\n|\d+\.|-|•|,/);
+            const keywords = {'run':'🏃','gym':'💪','read':'📖','water':'💧','meditate':'🧘','code':'💻','save':'💰','sugar':'🚫'};
+            lines.forEach(line => {
+                let clean = line.replace(/(i want to|start|goal|try)/gi,"").trim();
+                if(clean.length < 3) return;
+                let type='month', icon='🎯';
+                if(clean.toLowerCase().includes('forever')) type='perm';
+                for(const [k,v] of Object.entries(keywords)) if(clean.toLowerCase().includes(k)) icon=v;
+                let name = clean.charAt(0).toUpperCase()+clean.slice(1);
+                if(name.length>25) name=name.substring(0,25)+"...";
+                pendingSuggestions.push({name, icon, type});
+            });
+            setTimeout(()=>{ btn.innerHTML=originalText; btn.disabled=false; if(pendingSuggestions.length>0){closeSheet(); renderReviewList(); openSheet('reviewSheet');} else alert("Try list format."); },600);
+        }
+
+        function renderReviewList() {
+            const list = document.getElementById('reviewList'); list.innerHTML = '';
+            const m = currentMonthView + 1; const y = YEAR; const lastD = new Date(y, m, 0).getDate();
+            const startDef = `${y}-${String(m).padStart(2,'0')}-01`; const endDef = `${y}-${String(m).padStart(2,'0')}-${lastD}`;
+            pendingSuggestions.forEach((item, i) => {
+                const isP=item.type==='perm', isM=item.type==='month', isR=item.type==='range';
+                list.innerHTML += `<div class="review-card"><div class="review-main-row"><div class="review-icon" onclick="cycleReviewIcon(${i})">${item.icon}</div><input type="text" class="review-input" value="${item.name}" onchange="updateReviewName(${i},this.value)"><div class="review-actions"><div class="mini-btn ${isP?'active':''}" onclick="updateReviewType(${i},'perm')">🌟</div><div class="mini-btn ${isM?'active':''}" onclick="updateReviewType(${i},'month')">📅</div><div class="mini-btn ${isR?'active':''}" onclick="updateReviewType(${i},'range')">⏳</div><div class="mini-btn del-btn" onclick="removeReviewItem(${i})">✕</div></div></div><div class="review-dates" style="display:${isR?'grid':'none'}" id="review-dates-${i}"><input type="date" class="review-date-input" id="r-start-${i}" value="${startDef}"><input type="date" class="review-date-input" id="r-end-${i}" value="${endDef}"></div></div>`;
+            });
+        }
+        function updateReviewType(i,t){pendingSuggestions[i].type=t;renderReviewList();}
+        function removeReviewItem(i){pendingSuggestions.splice(i,1);renderReviewList();if(pendingSuggestions.length===0)closeSheet();}
+        function updateReviewName(i,v){pendingSuggestions[i].name=v;}
+        function cycleReviewIcon(i){const s=['🎯','🏃','💪','📖','💧','🧘','💰','🥗','🧠','🚀']; pendingSuggestions[i].icon=s[(s.indexOf(pendingSuggestions[i].icon)+1)%s.length]; renderReviewList();}
+        function confirmReview(){
+            let c=0; pendingSuggestions.forEach((p,i)=>{if(p.name.trim()){let s=null,e=null;if(p.type==='range'){s=document.getElementById(`r-start-${i}`).value;e=document.getElementById(`r-end-${i}`).value;}habits.push({id:'h'+Date.now()+Math.random(),name:p.name,icon:p.icon,type:p.type,monthIndex:currentMonthView,startStr:s,endStr:e});c++;}}); save();closeSheet();renderView();fireConfetti();showToast(`Added ${c} targets`);
+        }
+        function addManualReviewItem(){pendingSuggestions.push({name:"New Habit",icon:"🎯",type:"month"});renderReviewList();}
+
+        // === DELETE LOGIC ===
+        function resetDeleteButtonUI() {
+            const btn = document.getElementById('deleteBtn');
+            btn.classList.remove('hidden'); btn.innerText = 'Delete Target';
+            btn.className = "w-full bg-red-50 text-red-500 py-4 rounded-xl font-bold text-lg active:scale-95 transition-transform mt-4";
+            deleteStep = 0;
+        }
+        function handleDelete(){ const btn=document.getElementById('deleteBtn'); if(deleteStep===0){deleteStep=1; btn.innerText='⚠️ Tap again to Confirm'; btn.className="w-full bg-red-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-red-200 active:scale-95 transition-transform mt-4";}else{const h=habits.find(x=>x.id===editId); deletedHabitBackup=h; habits=habits.filter(x=>x.id!==editId); save(); closeSheet(); renderView(); showToast("Target Deleted");} }
+        function undoAction(){ if(deletedHabitBackup){habits.push(deletedHabitBackup); deletedHabitBackup=null; save(); renderView(); document.getElementById('undoToast').classList.remove('show');} }
+        function showToast(m){ const t=document.getElementById('undoToast'); document.getElementById('toastMsg').innerText=m; t.classList.add('show'); if(undoTimeout)clearTimeout(undoTimeout); undoTimeout=setTimeout(()=>t.classList.remove('show'),5000); }
+
+        // Helpers
+        function getWeekNumber(d) { d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7)); var yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1)); return Math.ceil((((d - yearStart) / 86400000) + 1)/7); }
+        function prevMonth() { if(currentMonthView>0) { currentMonthView--; renderView(); } }
+        function nextMonth() { if(currentMonthView<11) { currentMonthView++; renderView(); } }
+        function save() { localStorage.setItem('glowUpMissionA_v1', JSON.stringify(habits)); }
+        function checkConfetti() { const today=new Date().setHours(0,0,0,0); if(currentMonthView!==new Date().getMonth())return; const mS=`${YEAR}-${String(currentMonthView+1).padStart(2,'0')}-01`, mE=`${YEAR}-${String(currentMonthView+1).padStart(2,'0')}-${new Date(YEAR,currentMonthView+1,0).getDate()}`; const active=habits.filter(h=>{if(h.type==='perm')return true;if(h.type==='month')return h.monthIndex===currentMonthView;if(h.type==='range')return(h.startStr<=mE&&h.endStr>=mS);return false;}); let all=true; active.forEach(h=>{if(localStorage.getItem(`k_${h.id}_${today}`)!=='true')all=false;}); if(active.length>0&&all)fireConfetti(); }
+        function toggleSidebar() { isSidebarOpen=!isSidebarOpen; const s=document.getElementById('sidebar'), g=document.getElementById('gridWrapper'); if(isSidebarOpen){s.classList.remove('sidebar-hidden');g.classList.add('ml-36');g.classList.remove('ml-0');}else{s.classList.add('sidebar-hidden');g.classList.remove('ml-36');g.classList.add('ml-0');} }
+        function openSettings(){ openSheet('settingsSheet'); }
+        function openAddSheet(){ editId=null; deleteStep=0; document.getElementById('sheetTitle').innerText='Add Target'; document.getElementById('habitInput').value=''; document.getElementById('deleteBtn').classList.add('hidden'); selectType('perm'); renderIcons(); openSheet('habitSheet'); }
+        function openEditSheet(id){ editId=id; const h=habits.find(x=>x.id===id); document.getElementById('sheetTitle').innerText='Edit Target'; document.getElementById('habitInput').value=h.name; resetDeleteButtonUI(); selectType(h.type); if(h.type==='range'){document.getElementById('startDateInput').value=h.startStr;document.getElementById('endDateInput').value=h.endStr;} renderIcons(); openSheet('habitSheet'); }
+        function saveSheet(){ const n=document.getElementById('habitInput').value.trim(); if(!n)return; const h={id:editId||'h'+Date.now(), name:n, icon:selectedIcon, type:selectedType, monthIndex:currentMonthView, startStr:selectedType==='range'?document.getElementById('startDateInput').value:null, endStr:selectedType==='range'?document.getElementById('endDateInput').value:null}; if(editId) habits[habits.findIndex(x=>x.id===editId)]=h; else habits.push(h); save(); closeSheet(); renderView(); }
+        function selectType(t){ selectedType=t; document.querySelectorAll('.type-card').forEach(e=>e.classList.remove('selected')); document.getElementById('type-'+t).classList.add('selected'); document.getElementById('deadlineInputs').style.display=(t==='range')?'grid':'none'; }
+        function openSheet(id){ document.getElementById('sheetOverlay').classList.add('active'); document.getElementById(id).classList.add('active'); }
+        function closeSheet(){ document.getElementById('sheetOverlay').classList.remove('active'); document.querySelectorAll('.bottom-sheet').forEach(e=>e.classList.remove('active')); }
+        function openMonthNote(){ document.getElementById('monthNoteTitle').innerText=MONTHS[currentMonthView]+" Plan"; document.getElementById('monthNoteInput').value=localStorage.getItem(`month_note_${YEAR}_${currentMonthView}`)||''; openSheet('monthNoteSheet'); }
+        function saveMonthNote(){ const v=document.getElementById('monthNoteInput').value.trim(); const k=`month_note_${YEAR}_${currentMonthView}`; if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); renderView(); closeSheet(); }
+        function toggleDarkMode(){ document.body.classList.toggle('dark-mode'); localStorage.setItem('theme', document.body.classList.contains('dark-mode')?'dark':'light'); updateDarkModeText(); }
+        function updateDarkModeText(){ document.getElementById('darkModeStatus').innerText=document.body.classList.contains('dark-mode')?'On':'Off'; }
+        function openJournal(ts){ journalCurrentDateKey=ts; document.getElementById('journalDate').innerText=new Date(ts).toLocaleDateString(); document.getElementById('journalInput').value=localStorage.getItem(`note_${ts}`)||''; openSheet('journalSheet'); }
+        function renderIcons() { document.getElementById('iconGrid').innerHTML = ICONS.map(icon => `<div class="icon-option ${icon===selectedIcon?'selected':''}" onclick="selectedIcon='${icon}';renderIcons()">${icon}</div>`).join(''); }
+        function exportData(){ const o={habits, data:{}}; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k.startsWith('k_')||k.startsWith('note_')||k.startsWith('month_note_')||k.startsWith('mood_')) o.data[k]=localStorage.getItem(k);} const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})); a.download='backup.json'; a.click(); }
+        function importData(i){ const f=i.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{const j=JSON.parse(e.target.result); localStorage.setItem('glowUpMissionA_v1',JSON.stringify(j.habits)); if(j.data)for(let k in j.data)localStorage.setItem(k,j.data[k]); location.reload();}; r.readAsText(f); }
+        function fireConfetti(){ const c=document.getElementById('confettiCanvas'), x=c.getContext('2d'); c.width=window.innerWidth; c.height=window.innerHeight; const p=[]; for(let i=0;i<100;i++)p.push({x:c.width/2,y:c.height/2,vx:(Math.random()-0.5)*10,vy:(Math.random()-0.5)*10-5,c:['#2563eb','#ef4444','#10b981','#f59e0b'][Math.floor(Math.random()*4)],s:Math.random()*8+4,l:100}); function a(){x.clearRect(0,0,c.width,c.height); let act=false; p.forEach(i=>{if(i.l>0){act=true; i.x+=i.vx; i.y+=i.vy; i.vy+=0.2; i.l--; x.fillStyle=i.c; x.fillRect(i.x,i.y,i.s,i.s);}}); if(act)requestAnimationFrame(a); else x.clearRect(0,0,c.width,c.height);} a(); }
+        init();
+    </script>
+</body>
+</html>
